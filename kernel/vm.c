@@ -142,24 +142,57 @@ walkaddr(pagetable_t pagetable, uint64 va)
 
 
 #if defined(LAB_PGTBL) || defined(SOL_MMAP) || defined(SOL_COW)
+
+void
+traverse(pagetable_t pt1, uint64 va2)
+{  
+  for(int i1 = 0; i1 < 512; i1++){ // L1 
+    pte_t pte1 = pt1[i1];
+    if(!(pte1 & PTE_V))
+      continue;
+
+    uint64 va1 = va2 + (uint64)i1 * 512 * PGSIZE;
+    uint64 pa1 = PTE2PA(pte1);
+    printf(".. ..%p: pte %p pa %p\n", (void*)va1, (void*)pte1, (void*)pa1);
+
+    
+    if(PTE_FLAGS(pte1) != PTE_V) // it is a leaf 
+      continue;
+
+    pagetable_t pt0 = (pagetable_t)pa1;
+    for(int i0 = 0; i0 < 512; i0++){ // L0 which is inside L1
+      pte_t pte0 = pt0[i0];
+      if(!(pte0 & PTE_V))
+        continue;
+
+      uint64 va0 = va1 + (uint64)i0 * PGSIZE;
+      uint64 pa0 = PTE2PA(pte0);
+      printf(".. .. ..%p: pte %p pa %p\n", (void*)va0, (void*)pte0, (void*)pa0);
+    }
+  }
+}
+
+
 void
 vmprint(pagetable_t pagetable) {
  
-  printf("page table %p\n", pagetable);
+  printf("page table %p\n", (void*)pagetable);
   
   for(int i = 0; i < 512; i++){
     pte_t pte = pagetable[i];
-    if(!(pte & PTE_V))
+    if(!(pte & PTE_V)) // not valid
       continue; 
 
     uint64 pa = PTE2PA(pte);
     uint64 va = (uint64)i * 512 * 512 * PGSIZE;
     printf("..%p: pte %p pa %p\n", (void*)va, (void*)pte, (void*)pa);
+  
+  
+  if(PTE_FLAGS(pte) == PTE_V) // not a leaf 
+      traverse((pagetable_t)pa, va); 
+  
   }
 
-
-
-  
   }
   
 
