@@ -184,8 +184,8 @@ vmprint(pagetable_t pagetable) {
       continue; 
 
     uint64 pa = PTE2PA(pte);
-    uint64 va = (uint64)i * 512 * 512 * PGSIZE;
-    printf("..%p: pte %p pa %p\n", (void*)va, (void*)pte, (void*)pa);
+    uint64 va = (uint64)i * 512 * 512 * PGSIZE; //virtual address for L2 to get 1gb
+    printf(" ..%p: pte %p pa %p\n", (void*)va, (void*)pte, (void*)pa);
   
   
   if(PTE_FLAGS(pte) == PTE_V) // not a leaf 
