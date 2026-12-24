@@ -461,6 +461,9 @@ bmap(struct inode *ip, uint bn)
     }
     brelse(bp);
 
+    if(addr == 0)
+       return 0;
+
     bp = bread(ip->dev, addr);
     a = (uint*)bp->data;
     if((addr = a[index_l2]) == 0){
