@@ -153,7 +153,7 @@ traverse(pagetable_t pt1, uint64 va2)
 
     uint64 va1 = va2 + (uint64)i1 * 512 * PGSIZE;
     uint64 pa1 = PTE2PA(pte1);
-    printf(".. ..%p: pte %p pa %p\n", (void*)va1, (void*)pte1, (void*)pa1);
+    printf(" .. ..%p: pte %p pa %p\n", (void*)va1, (void*)pte1, (void*)pa1);
 
     
     if(PTE_FLAGS(pte1) != PTE_V) // it is a leaf 
@@ -167,7 +167,7 @@ traverse(pagetable_t pt1, uint64 va2)
 
       uint64 va0 = va1 + (uint64)i0 * PGSIZE;
       uint64 pa0 = PTE2PA(pte0);
-      printf(".. .. ..%p: pte %p pa %p\n", (void*)va0, (void*)pte0, (void*)pa0);
+      printf(" .. .. ..%p: pte %p pa %p\n", (void*)va0, (void*)pte0, (void*)pa0);
     }
   }
 }
