@@ -144,57 +144,56 @@ walkaddr(pagetable_t pagetable, uint64 va)
 #if defined(LAB_PGTBL) || defined(SOL_MMAP) || defined(SOL_COW)
 
 void
-traverse(pagetable_t pt1, uint64 va2)
+traverse(pagetable_t phyL2, uint64 logicL2)
 {  
-  for(int i1 = 0; i1 < 512; i1++){ // L1 
-    pte_t pte1 = pt1[i1];
-    if(!(pte1 & PTE_V))
+  for(int i1 = 0; i1 < 512; i1++){ // looping inside L1 pt 
+    pte_t pteL1 = phyL2[i1];
+    if(!(pteL1 & PTE_V))
       continue;
 
-    uint64 va1 = va2 + (uint64)i1 * 512 * PGSIZE;
-    uint64 pa1 = PTE2PA(pte1);
-    printf(" .. ..%p: pte %p pa %p\n", (void*)va1, (void*)pte1, (void*)pa1);
+    uint64 logicL1 = logicL2 + (uint64)i1 * 512 * PGSIZE; // virtual address for L1 to get 2mb (512*4k) and adding the offset to get L1 address
+    uint64 phyL1 = PTE2PA(pteL1);
+    printf(" .. ..%p: pte %p pa %p\n", (void*)logicL1, (void*)pteL1, (void*)phyL1);
 
     
-    if(PTE_FLAGS(pte1) != PTE_V) // it is a leaf 
+    if(PTE_FLAGS(pteL1) != PTE_V) // it is a leaf 
       continue;
 
-    pagetable_t pt0 = (pagetable_t)pa1;
-    for(int i0 = 0; i0 < 512; i0++){ // L0 which is inside L1
-      pte_t pte0 = pt0[i0];
-      if(!(pte0 & PTE_V))
+    pagetable_t ptL0 = (pagetable_t)phyL1; // start of L0 page table which is inside L1 page table
+    for(int i0 = 0; i0 < 512; i0++){ // L0
+      pte_t pte_0 = ptL0[i0];
+      if(!(pte_0 & PTE_V))
         continue;
 
-      uint64 va0 = va1 + (uint64)i0 * PGSIZE;
-      uint64 pa0 = PTE2PA(pte0);
-      printf(" .. .. ..%p: pte %p pa %p\n", (void*)va0, (void*)pte0, (void*)pa0);
+      uint64 logicL0 = logicL1 + (uint64)i0 * PGSIZE;
+      uint64 phyL0 = PTE2PA(pte_0);
+      printf(" .. .. ..%p: pte %p pa %p\n", (void*)logicL0, (void*)pte_0, (void*)phyL0);
     }
   }
 }
 
 
 void
-vmprint(pagetable_t pagetable) {
+vmprint(pagetable_t ptL2) {
  
-  printf("page table %p\n", (void*)pagetable);
+  printf("page table %p\n", (void*)ptL2);
   
   for(int i = 0; i < 512; i++){
-    pte_t pte = pagetable[i];
-    if(!(pte & PTE_V)) // not valid
+    pte_t pteL2 = ptL2[i];
+    if(!(pteL2 & PTE_V)) // not valid
       continue; 
 
-    uint64 pa = PTE2PA(pte);
-    uint64 va = (uint64)i * 512 * 512 * PGSIZE; //virtual address for L2 to get 1gb
-    printf(" ..%p: pte %p pa %p\n", (void*)va, (void*)pte, (void*)pa);
+    uint64 phyL2 = PTE2PA(pteL2);
+    uint64 logicalL2 = (uint64)i * 512 * 512 * PGSIZE; //virtual address for L2 to get 1gb
+    printf(" ..%p: pte %p pa %p\n", (void*)logicalL2, (void*)pteL2, (void*)phyL2);
   
   
-  if(PTE_FLAGS(pte) == PTE_V) // not a leaf 
-      traverse((pagetable_t)pa, va); 
+  if(PTE_FLAGS(pteL2) == PTE_V) // not a leaf so we can traverse inside L1
+      traverse((pagetable_t)phyL2, logicalL2); 
   
   }
 
   }
-  
 
 #endif
 
